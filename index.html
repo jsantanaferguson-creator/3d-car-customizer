@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AURA 3D Car Customizer & Spatial Gesture Studio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;800;900&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <!-- 3D Canvas -->
+  <canvas id="bg-canvas"></canvas>
+
+  <!-- Skeleton Overlay Canvas for MediaPipe Hands (Camera view hidden, skeleton only) -->
+  <canvas id="skeleton-canvas"></canvas>
+
+  <!-- Hidden Video Element for MediaPipe Camera Feed -->
+  <video id="webcam-video" autoplay playsinline muted style="display:none;"></video>
+
+  <!-- Futuristic Automotive Glassmorphic HUD Overlay -->
+  <div id="hud-container">
+    <!-- Top Header Bar -->
+    <header class="hud-header">
+      <div class="brand">
+        <span class="brand-logo">◆</span>
+        <div class="brand-text">
+          <h1>AURA <span>STUDIO</span></h1>
+          <p class="subtitle">SPATIAL GESTURE 3D CUSTOMIZER</p>
+        </div>
+      </div>
+
+      <div class="tracking-status" id="tracking-status">
+        <span class="status-dot"></span>
+        <span class="status-text">INITIALIZING CAMERA & SPATIAL SENSORS...</span>
+      </div>
+
+      <div class="header-actions">
+        <button id="btn-camera-toggle" class="hud-btn" title="Toggle Gesture Overlay">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor">
+            <path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"/>
+          </svg>
+          <span>SKELETON HUD</span>
+        </button>
+        <button id="btn-reset-view" class="hud-btn" title="Reset Camera View">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor">
+            <path d="M12 5V1L7 6l5 5V7c3.31 0 6 2.69 6 6s-2.69 6-6 6-6-2.69-6-6H4c0 4.42 3.58 8 8 8s8-3.58 8-8-3.58-8-8-8z"/>
+          </svg>
+          <span>RESET CAM</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Spatial Interaction Zones -->
+    <main class="hud-main">
+
+      <!-- LEFT KNOB ZONE -->
+      <section id="left-knob-zone" class="knob-container">
+        <div class="knob-card">
+          <div class="knob-header">
+            <span class="knob-tag">PRIMARY DIAL</span>
+            <h3 id="left-knob-label">AZIMUTH ANGLE</h3>
+          </div>
+
+          <div class="knob-dial-wrapper">
+            <div id="left-knob-dial" class="knob-dial">
+              <div class="knob-ring"></div>
+              <div class="knob-ticks"></div>
+              <div class="knob-pointer" id="left-knob-pointer"></div>
+              <div class="knob-center-cap">
+                <span id="left-knob-value" class="knob-val-display">0°</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="knob-footer">
+            <span class="instruction-hint">GRAB & ROTATE DIAL</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- CENTER SELECTOR PANEL -->
+      <section id="center-selector" class="center-panel">
+        <div class="center-card">
+          <!-- Mode Tabs -->
+          <nav class="mode-tabs">
+            <button class="mode-tab active" data-mode="CAMERA">CAMERA</button>
+            <button class="mode-tab" data-mode="CHASSIS">CHASSIS</button>
+            <button class="mode-tab" data-mode="PAINT">PAINT</button>
+            <button class="mode-tab" data-mode="CONFIG">CONFIG</button>
+            <button class="mode-tab" data-mode="ARTICULATION">ARTICULATION</button>
+          </nav>
+
+          <!-- Mode Status Board -->
+          <div class="status-board">
+            <div class="active-mode-badge" id="mode-badge">MODE: CAMERA</div>
+            <div class="params-readout" id="params-readout">
+              <div class="param-row">
+                <span class="param-name" id="param-left-name">ORBIT AZIMUTH:</span>
+                <span class="param-value" id="param-left-val">0°</span>
+              </div>
+              <div class="param-row">
+                <span class="param-name" id="param-right-name">ZOOM DISTANCE:</span>
+                <span class="param-value" id="param-right-val">6.0m</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- PAINT TOOLBAR (Visible in Paint mode) -->
+          <div id="paint-toolbar" class="paint-toolbar hidden">
+            <div class="hue-preview-bar">
+              <span>BRUSH HUE</span>
+              <div class="hue-swatch" id="hue-swatch"></div>
+            </div>
+            <div class="paint-presets">
+              <button class="color-preset" style="background:#ff0055;" data-hue="340"></button>
+              <button class="color-preset" style="background:#00f0ff;" data-hue="190"></button>
+              <button class="color-preset" style="background:#ffaa00;" data-hue="40"></button>
+              <button class="color-preset" style="background:#00ff66;" data-hue="140"></button>
+              <button class="color-preset" style="background:#a855f7;" data-hue="270"></button>
+              <button class="color-preset" style="background:#ffffff;" data-hue="0" data-sat="0"></button>
+            </div>
+            <button id="btn-clear-paint" class="hud-btn mini">CLEAR CANV</button>
+          </div>
+
+          <!-- Gesture Ticker / Tip -->
+          <div class="gesture-ticker">
+            <span class="ticker-icon">⚡</span>
+            <span id="gesture-hint">SWIPE HAND HORIZONTALLY IN CENTER ZONE TO SWITCH MODES • PINCH INDEX & THUMB TO PAINT</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- RIGHT KNOB ZONE -->
+      <section id="right-knob-zone" class="knob-container">
+        <div class="knob-card">
+          <div class="knob-header">
+            <span class="knob-tag">SECONDARY DIAL</span>
+            <h3 id="right-knob-label">ZOOM DISTANCE</h3>
+          </div>
+
+          <div class="knob-dial-wrapper">
+            <div id="right-knob-dial" class="knob-dial">
+              <div class="knob-ring"></div>
+              <div class="knob-ticks"></div>
+              <div class="knob-pointer" id="right-knob-pointer"></div>
+              <div class="knob-center-cap">
+                <span id="right-knob-value" class="knob-val-display">6.0m</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="knob-footer">
+            <span class="instruction-hint">GRAB & ROTATE DIAL</span>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Bottom Ticker / Instruction Bar -->
+    <footer class="hud-footer">
+      <div class="footer-info">
+        <span>MODEL: JAECOO J7 CONCEPT</span>
+        <span>ENGINE: THREE.JS PBR</span>
+        <span>GESTURES: MEDIAPIPE SPATIAL HANDS</span>
+      </div>
+      <div class="pinch-indicator" id="pinch-indicator">
+        <span class="pinch-dot"></span>
+        <span id="pinch-text">PENCIL GRAB PINCH INACTIVE</span>
+      </div>
+    </footer>
+  </div>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>

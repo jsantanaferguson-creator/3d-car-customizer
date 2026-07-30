@@ -1,0 +1,19 @@
+{
+  "name": "3d-car-customizer",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "three": "^0.165.0",
+    "@mediapipe/hands": "0.4.1675469240",
+    "@mediapipe/camera_utils": "0.3.1675466862"
+  },
+  "devDependencies": {
+    "vite": "^5.2.0"
+  }
+}
